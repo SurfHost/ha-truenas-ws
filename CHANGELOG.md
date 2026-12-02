@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1] - 2026-12-02
+
+### Fixed
+- **Two device registry deprecation warnings on Home Assistant 2026.12.** Since 2026.11, `DeviceInfo` is a dataclass, and since 2026.12 using it as a dict is reported as deprecated; it stops working in Home Assistant 2027.12. The NAS device was registered by unpacking a `DeviceInfo` with `**`, and the Storage, Apps, Services, VMs, Tasks, Network and UPS devices got their parent by setting `info["via_device_id"]`. The NAS device is now registered with its fields passed by name, and the parent goes into the `DeviceInfo` constructor. This works on every supported version, so the minimum stays Home Assistant 2026.8. All devices still sit under the NAS device.
+
 ## [0.8.0] - 2026-11-24
 
 ### Added

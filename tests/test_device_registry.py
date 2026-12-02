@@ -131,6 +131,8 @@ async def test_sub_devices_link_to_system_device(
     # Neither deprecation from HA's device registry is reported any more.
     assert "async_get_device`" not in caplog.text
     assert "deprecated `via_device`" not in caplog.text
+    # DeviceInfo is a dataclass; dict-style use stops working in HA 2027.12.
+    assert "2027.12" not in caplog.text
 
 
 async def test_sync_device_version_updates_sw_version(

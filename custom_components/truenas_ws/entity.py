@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -34,12 +36,28 @@ _SUB_DEVICES: dict[str, tuple[str, str]] = {
 }
 
 
-def system_device_info(entry: TrueNASConfigEntry, system_info: SystemInfo | None) -> DeviceInfo:
-    """Return the device info of the NAS itself, the parent of all other devices.
+def async_register_system_device(
+    hass: HomeAssistant, entry: TrueNASConfigEntry, system_info: SystemInfo | None
+) -> dr.DeviceEntry:
+    """Register the NAS device itself, the parent of all other devices.
 
-    async_setup_entry registers the device with this before the platforms load,
-    and the system entities report it again, so both must agree on every field.
+    The system entities report the same device through system_device_info, so
+    both must agree on every field. The fields are passed by name: DeviceInfo
+    became a dataclass in Home Assistant 2026.11, and unpacking it as a dict is
+    deprecated.
     """
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, f"{entry.entry_id}_system")},
+        name=system_info.hostname if system_info else entry.title,
+        manufacturer="iXsystems",
+        model="TrueNAS",
+        sw_version=system_info.version if system_info else None,
+    )
+
+
+def system_device_info(entry: TrueNASConfigEntry, system_info: SystemInfo | None) -> DeviceInfo:
+    """Return the device info of the NAS itself, as async_register_system_device has it."""
     return DeviceInfo(
         identifiers={(DOMAIN, f"{entry.entry_id}_system")},
         name=system_info.hostname if system_info else entry.title,
@@ -85,17 +103,22 @@ class TrueNASEntity(CoordinatorEntity[TrueNASDataUpdateCoordinator]):
 
         if (sub_device := _SUB_DEVICES.get(self._device_key)) is not None:
             name, model = sub_device
-            info = DeviceInfo(
-                identifiers={(DOMAIN, f"{entry_id}_{self._device_key}")},
+            identifiers = {(DOMAIN, f"{entry_id}_{self._device_key}")}
+            # Always set by the time entities exist; the guard only keeps a
+            # missing id from being passed as an explicit "no parent". The parent
+            # goes into the constructor: setting it afterwards as a key is
+            # deprecated now that DeviceInfo is a dataclass.
+            if parent_id is None:
+                return DeviceInfo(
+                    identifiers=identifiers, name=name, manufacturer="iXsystems", model=model
+                )
+            return DeviceInfo(
+                identifiers=identifiers,
                 name=name,
                 manufacturer="iXsystems",
                 model=model,
+                via_device_id=parent_id,
             )
-            # Always set by the time entities exist; the guard only keeps a
-            # missing id from being passed as an explicit "no parent".
-            if parent_id is not None:
-                info["via_device_id"] = parent_id
-            return info
 
         # Fallback to system device
         return system_device_info(entry, sys_info)
