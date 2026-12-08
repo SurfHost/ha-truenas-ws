@@ -464,9 +464,16 @@ class TrueNASWebSocketClient:
                 cpu_usage = min(round(system_info.load_avg_1 / cores * 100, 1), 100.0)
 
         # Last-ditch memory fallback: reporting.get_data(memory)
-        # (on some SCALE builds realtime doesn't expose used/free).
+        # (on some SCALE builds realtime doesn't expose used/free; 25.10 has
+        # no reporting.realtime at all). The memory chart's column is named
+        # by its legend: 25.10 reports "available", older builds "used".
         if mem_used == 0:
-            mem_used = await self._fetch_latest_graph_value("memory")
+            column, value = await self._fetch_latest_graph_point("memory")
+            if column in ("available", "free"):
+                if value > 0 and mem_free == 0:
+                    mem_free = value
+            elif value > 0:
+                mem_used = value
             if mem_used > 0 and mem_total > 0 and mem_free == 0:
                 mem_free = mem_total - mem_used
 
@@ -497,7 +504,17 @@ class TrueNASWebSocketClient:
         )
 
     async def _fetch_latest_graph_value(self, graph_name: str) -> int:
-        """Return the latest non-null integer value from a reporting graph."""
+        """Return the latest real integer value from a reporting graph."""
+        return (await self._fetch_latest_graph_point(graph_name))[1]
+
+    async def _fetch_latest_graph_point(self, graph_name: str) -> tuple[str | None, int]:
+        """Return the first value column's legend name and its latest real value.
+
+        The newest rows of a chart are often still empty: TrueNAS fills the
+        current second with 0 (or null) until it has a sample. Those rows are
+        skipped, so a placeholder 0 is not reported as the reading. Memory and
+        ARC size are never really 0 on a running system.
+        """
         now = int(time.time())
         try:
             report = await self._send_request(
@@ -505,15 +522,19 @@ class TrueNASWebSocketClient:
                 [[{"name": graph_name}], {"start": now - 120, "end": now}],
             )
         except TrueNASAPIError, TrueNASTimeoutError:
-            return 0
+            return None, 0
 
-        if not isinstance(report, list) or not report:
-            return 0
-        data_points = report[0].get("data", []) if isinstance(report[0], dict) else []
-        for row in reversed(data_points):
-            if isinstance(row, list) and len(row) >= 2 and row[1] is not None:
-                return int(row[1])
-        return 0
+        if not isinstance(report, list) or not report or not isinstance(report[0], dict):
+            return None, 0
+        legend = report[0].get("legend") or []
+        column = legend[1] if len(legend) > 1 and isinstance(legend[1], str) else None
+        for row in reversed(report[0].get("data", [])):
+            if not isinstance(row, list) or len(row) < 2:
+                continue
+            value = row[1]
+            if isinstance(value, (int, float)) and value > 0:
+                return column, int(value)
+        return column, 0
 
     async def _fetch_avg_graph_value(self, graph_name: str) -> float | None:
         """Return the latest averaged float value across graph columns.
