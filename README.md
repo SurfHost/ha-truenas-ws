@@ -83,6 +83,19 @@ Or manually:
 4. Enter your TrueNAS host/IP and API key
 5. Optionally disable SSL verification (for self-signed certificates)
 
+### Automatic discovery
+
+Home Assistant finds TrueNAS systems on your network with mDNS and shows them
+under **Settings > Devices & services > Discovered**. Select **Add**, enter an
+API key, and you are done; the host is filled in for you. Discovery listens for
+the `_device-info._tcp` record TrueNAS publishes, and for an `_http._tcp`
+service whose name starts with `truenas`. Before it shows anything, it checks
+that the device answers the TrueNAS API at `/api/versions`, so other Samba
+servers are not offered. A system that is already set up is not offered again.
+
+A discovered system is connected by IP address. The default TrueNAS certificate
+does not cover that address, so **Verify SSL certificate** starts off there.
+
 ### Options
 
 After setup, you can configure:

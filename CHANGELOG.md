@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0] - 2026-12-16
+
+### Added
+- **TrueNAS systems are discovered automatically.** Home Assistant now finds TrueNAS on the network with mDNS (the `_device-info._tcp` record TrueNAS publishes, or an `_http._tcp` service named `truenas…`) and offers it under Discovered; you only enter an API key. Before offering a device, the integration checks that it answers the TrueNAS API at `/api/versions`, so other Samba servers that publish the same mDNS model are skipped. Systems already set up, by hostname or address, and ignored discoveries are not offered again. Certificate verification starts off for a discovered system, because it is connected by IP address and the default TrueNAS certificate does not cover that.
+
 ## [0.8.1] - 2026-12-02
 
 ### Fixed

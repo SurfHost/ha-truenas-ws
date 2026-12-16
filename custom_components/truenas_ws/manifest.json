@@ -8,5 +8,12 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/SurfHost/ha-truenas-ws/issues",
   "requirements": [],
-  "version": "0.8.1"
+  "version": "1.0.0",
+  "zeroconf": [
+    {
+      "type": "_device-info._tcp.local.",
+      "properties": { "model": "macpro7,1@ecolor=226,226,224" }
+    },
+    { "type": "_http._tcp.local.", "name": "truenas*" }
+  ]
 }

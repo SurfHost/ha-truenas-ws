@@ -1,11 +1,20 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Connect to TrueNAS",
         "description": "Enter your TrueNAS connection details. Create an API key in TrueNAS under System > API Keys.",
         "data": {
           "host": "Host",
+          "api_key": "API Key",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      },
+      "discovery_confirm": {
+        "title": "TrueNAS found",
+        "description": "Home Assistant found the TrueNAS system {name} at {host}. Enter an API key to connect. Create one in TrueNAS under System > API Keys.",
+        "data": {
           "api_key": "API Key",
           "verify_ssl": "Verify SSL certificate"
         }
@@ -24,7 +33,9 @@
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This TrueNAS system is already configured."
+      "already_configured": "This TrueNAS system is already configured.",
+      "not_truenas": "This device is not a TrueNAS system.",
+      "not_ipv4_address": "Only IPv4 addresses are supported."
     }
   },
   "options": {
